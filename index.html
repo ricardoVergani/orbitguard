@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OrbitGuard — Detecção de Detritos Espaciais</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #04080f;
+    --bg2: #080f1a;
+    --bg3: #0c1525;
+    --accent: #00d4ff;
+    --accent2: #0066ff;
+    --text: #e8f0fe;
+    --muted: #7a9abf;
+    --border: rgba(0,212,255,0.15);
+    --danger: #ff4444;
+    --warning: #ffaa00;
+    --safe: #00ff88;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* STARFIELD */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 30% 60%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 55% 15%, rgba(255,255,255,0.7) 0%, transparent 100%),
+      radial-gradient(1px 1px at 72% 80%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 85% 35%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 20% 85%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 65% 50%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 45% 40%, rgba(0,212,255,0.4) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 90% 10%, rgba(0,212,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 5% 50%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 95% 70%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 38% 92%, rgba(255,255,255,0.5) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 5vw;
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(16px);
+    background: rgba(4,8,15,0.7);
+  }
+
+  .nav-logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.1rem;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    text-decoration: none;
+  }
+
+  .nav-logo span { color: var(--text); }
+
+  nav ul {
+    display: flex;
+    gap: 2rem;
+    list-style: none;
+  }
+
+  nav a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.85rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+
+  nav a:hover { color: var(--accent); }
+
+  /* HERO */
+  #hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 6rem 5vw 4rem;
+    z-index: 1;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid var(--border);
+    padding: 0.4rem 1rem;
+    border-radius: 2rem;
+    margin-bottom: 2.5rem;
+    background: rgba(0,212,255,0.05);
+  }
+
+  .hero-badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.7); }
+  }
+
+  h1 {
+    font-size: clamp(3.5rem, 10vw, 8rem);
+    font-weight: 800;
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+    margin-bottom: 0.5rem;
+  }
+
+  h1 .accent { color: var(--accent); }
+
+  .hero-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(0.75rem, 2vw, 1rem);
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+  }
+
+  .hero-desc {
+    max-width: 600px;
+    font-size: 1.1rem;
+    color: var(--muted);
+    margin-bottom: 3rem;
+    line-height: 1.8;
+  }
+
+  .orbit-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    animation: spin linear infinite;
+    pointer-events: none;
+  }
+
+  .ring1 { width: 600px; height: 600px; top: 50%; left: 50%; transform: translate(-50%,-50%); animation-duration: 40s; }
+  .ring2 { width: 900px; height: 900px; top: 50%; left: 50%; transform: translate(-50%,-50%); animation-duration: 70s; border-style: dashed; opacity: 0.4; }
+  .ring3 { width: 1200px; height: 1200px; top: 50%; left: 50%; transform: translate(-50%,-50%); animation-duration: 100s; opacity: 0.2; }
+
+  @keyframes spin {
+    from { transform: translate(-50%,-50%) rotate(0deg); }
+    to { transform: translate(-50%,-50%) rotate(360deg); }
+  }
+
+  .debris-dot {
+    position: absolute;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--danger);
+    box-shadow: 0 0 6px var(--danger);
+  }
+
+  .debris-dot.safe { background: var(--safe); box-shadow: 0 0 6px var(--safe); }
+  .debris-dot.warn { background: var(--warning); box-shadow: 0 0 6px var(--warning); }
+
+  .cta-group {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.9rem 2rem;
+    border-radius: 4px;
+    text-decoration: none;
+    transition: all 0.2s;
+    cursor: pointer;
+    border: none;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #04080f;
+    font-weight: 700;
+  }
+
+  .btn-primary:hover { background: #33ddff; transform: translateY(-2px); }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* STATS */
+  .stats-bar {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stat {
+    background: var(--bg);
+    padding: 2rem;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--accent);
+    display: block;
+  }
+
+  .stat-label {
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-top: 0.25rem;
+  }
+
+  /* SECTIONS */
+  section {
+    position: relative;
+    z-index: 1;
+    padding: 6rem 5vw;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1rem;
+  }
+
+  h2 {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 1.5rem;
+  }
+
+  /* PROBLEMA */
+  .problem-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: center;
+    margin-top: 3rem;
+  }
+
+  .problem-text p {
+    color: var(--muted);
+    line-height: 1.9;
+    margin-bottom: 1.5rem;
+  }
+
+  .highlight-box {
+    border-left: 3px solid var(--danger);
+    padding: 1.5rem;
+    background: rgba(255,68,68,0.05);
+    border-radius: 0 8px 8px 0;
+    margin: 2rem 0;
+  }
+
+  .highlight-box p {
+    color: var(--text) !important;
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  .ods-tags {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-top: 2rem;
+  }
+
+  .ods-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    letter-spacing: 0.05em;
+  }
+
+  .ods-9 { background: rgba(253,105,37,0.15); color: #fd6925; border: 1px solid rgba(253,105,37,0.3); }
+  .ods-17 { background: rgba(25,72,106,0.3); color: #19486a; border: 1px solid rgba(25,72,106,0.5); background: rgba(0,150,255,0.1); color: #66aaff; border: 1px solid rgba(0,150,255,0.2); }
+
+  .debris-visual {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .debris-visual svg { width: 100%; height: 100%; }
+
+  /* SOLUÇÃO */
+  #solucao { background: var(--bg2); max-width: 100%; padding: 6rem 5vw; }
+  #solucao .inner { max-width: 1200px; margin: 0 auto; }
+
+  .pipeline {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-top: 3rem;
+  }
+
+  .pipe-step {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.75rem 1.5rem;
+    position: relative;
+  }
+
+  .pipe-step::after {
+    content: '→';
+    position: absolute;
+    right: -1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 1.2rem;
+    z-index: 2;
+  }
+
+  .pipe-step:last-child::after { display: none; }
+
+  .step-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+
+  .step-title {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+
+  .step-desc {
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .step-icon {
+    font-size: 1.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  /* TECNOLOGIA */
+  .tech-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.5rem;
+    margin-top: 3rem;
+  }
+
+  .tech-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2rem;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  .tech-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-4px);
+  }
+
+  .tech-card h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    color: var(--accent);
+  }
+
+  .tech-card p {
+    font-size: 0.875rem;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  .tech-badge {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    padding: 0.25rem 0.6rem;
+    background: rgba(0,212,255,0.1);
+    color: var(--accent);
+    border-radius: 3px;
+    margin-bottom: 1rem;
+    letter-spacing: 0.1em;
+  }
+
+  /* EQUIPE */
+  .team-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-top: 3rem;
+  }
+
+  .team-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.75rem;
+    text-align: center;
+  }
+
+  .avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #04080f;
+    margin: 0 auto 1rem;
+  }
+
+  .team-name {
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+  }
+
+  .team-role {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* FOOTER */
+  footer {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--border);
+    padding: 3rem 5vw;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: gap;
+  }
+
+  footer p {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .footer-logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 1rem;
+    color: var(--accent);
+  }
+
+  @media (max-width: 768px) {
+    .problem-grid { grid-template-columns: 1fr; gap: 2rem; }
+    nav ul { display: none; }
+    .pipe-step::after { display: none; }
+    footer { flex-direction: column; gap: 1rem; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#hero" class="nav-logo">ORBIT<span>GUARD</span></a>
+  <ul>
+    <li><a href="#problema">Problema</a></li>
+    <li><a href="#solucao">Solução</a></li>
+    <li><a href="#tecnologia">Tecnologia</a></li>
+    <li><a href="#equipe">Equipe</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="orbit-ring ring1">
+    <div class="debris-dot" style="position:absolute;top:10%;left:50%;transform:translate(-50%,-50%)"></div>
+    <div class="debris-dot warn" style="position:absolute;top:50%;left:90%;transform:translate(-50%,-50%)"></div>
+    <div class="debris-dot safe" style="position:absolute;top:85%;left:30%;transform:translate(-50%,-50%)"></div>
+  </div>
+  <div class="orbit-ring ring2">
+    <div class="debris-dot" style="position:absolute;top:20%;left:80%;transform:translate(-50%,-50%)"></div>
+    <div class="debris-dot warn" style="position:absolute;top:70%;left:10%;transform:translate(-50%,-50%)"></div>
+  </div>
+  <div class="orbit-ring ring3"></div>
+
+  <div class="hero-badge">Sistema Ativo — Monitoramento Orbital em Tempo Real</div>
+  <h1><span class="accent">ORBIT</span><br>GUARD</h1>
+  <p class="hero-sub">Detecção · Classificação · Proteção Orbital</p>
+  <p class="hero-desc">
+    Infraestrutura cloud inteligente que aplica visão computacional e machine learning para identificar e classificar detritos espaciais em órbita terrestre, protegendo satélites ativos e missões espaciais.
+  </p>
+  <div class="cta-group">
+    <a href="#solucao" class="btn btn-primary">Ver a Solução</a>
+    <a href="#tecnologia" class="btn btn-outline">Stack Técnica</a>
+  </div>
+</section>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat">
+    <span class="stat-num">27.000+</span>
+    <span class="stat-label">Detritos rastreados em órbita</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num">500.000+</span>
+    <span class="stat-label">Fragmentos não rastreados estimados</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num">28.000 km/h</span>
+    <span class="stat-label">Velocidade média de impacto</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num">ODS 9 + 17</span>
+    <span class="stat-label">Objetivos de desenvolvimento sustentável</span>
+  </div>
+</div>
+
+<!-- PROBLEMA -->
+<section id="problema">
+  <p class="section-label">// 01 — O Problema</p>
+  <h2>A órbita terrestre está<br>se tornando inabitável</h2>
+
+  <div class="problem-grid">
+    <div class="problem-text">
+      <p>
+        Desde 1957, milhares de lançamentos deixaram para trás foguetes descartados, satélites inativos e fragmentos de colisões. Hoje, a órbita baixa terrestre (LEO) é uma zona de risco crescente.
+      </p>
+      <p>
+        Um único fragmento de 10 cm viajando a 7 km/s possui energia cinética suficiente para destruir completamente um satélite operacional — e cada colisão gera novos detritos, criando um efeito cascata conhecido como <strong>Síndrome de Kessler</strong>.
+      </p>
+      <div class="highlight-box">
+        <p>Sem monitoramento inteligente, a expansão da internet por satélite (Starlink, OneWeb) pode tornar certas órbitas inutilizáveis em décadas.</p>
+      </div>
+      <p>
+        Sistemas de rastreamento atuais são lentos, caros e dependem de infraestrutura terrestre fragmentada. O OrbitGuard propõe uma solução cloud-native, escalável e automatizada.
+      </p>
+      <div class="ods-tags">
+        <span class="ods-tag ods-9">ODS 9 — Indústria, Inovação e Infraestrutura</span>
+        <span class="ods-tag ods-17">ODS 17 — Parcerias e Meios de Implementação</span>
+      </div>
+    </div>
+
+    <div class="debris-visual">
+      <svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+        <!-- Terra -->
+        <circle cx="150" cy="150" r="45" fill="#1a3a5c" stroke="#00d4ff" stroke-width="1.5"/>
+        <circle cx="150" cy="150" r="45" fill="url(#earthGrad)" opacity="0.6"/>
+        <defs>
+          <radialGradient id="earthGrad" cx="40%" cy="35%">
+            <stop offset="0%" stop-color="#4fc3f7" stop-opacity="0.4"/>
+            <stop offset="100%" stop-color="#0d47a1" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <!-- Atmosfera -->
+        <circle cx="150" cy="150" r="55" fill="none" stroke="#00d4ff" stroke-width="0.5" stroke-dasharray="2 4" opacity="0.4"/>
+        <!-- Órbitas -->
+        <ellipse cx="150" cy="150" rx="80" ry="80" fill="none" stroke="rgba(0,212,255,0.2)" stroke-width="0.5"/>
+        <ellipse cx="150" cy="150" rx="110" ry="95" fill="none" stroke="rgba(0,212,255,0.15)" stroke-width="0.5" transform="rotate(-20,150,150)"/>
+        <ellipse cx="150" cy="150" rx="130" ry="120" fill="none" stroke="rgba(0,212,255,0.1)" stroke-width="0.5" transform="rotate(15,150,150)"/>
+        <!-- Detritos (vermelho = risco) -->
+        <circle cx="220" cy="110" r="3.5" fill="#ff4444" opacity="0.9"/>
+        <circle cx="80" cy="90" r="2.5" fill="#ff4444" opacity="0.8"/>
+        <circle cx="240" cy="185" r="3" fill="#ff4444" opacity="0.7"/>
+        <circle cx="100" cy="220" r="2" fill="#ff4444" opacity="0.9"/>
+        <circle cx="195" cy="255" r="2.5" fill="#ffaa00" opacity="0.8"/>
+        <circle cx="55" cy="160" r="3" fill="#ff4444" opacity="0.6"/>
+        <!-- Satélites ativos (verde) -->
+        <rect x="195" y="68" width="10" height="6" rx="1" fill="#00ff88" opacity="0.9"/>
+        <line x1="200" y1="68" x2="200" y2="62" stroke="#00ff88" stroke-width="0.8" opacity="0.6"/>
+        <rect x="62" y="130" width="8" height="5" rx="1" fill="#00ff88" opacity="0.8"/>
+        <!-- Labels -->
+        <text x="150" y="154" text-anchor="middle" font-family="monospace" font-size="8" fill="#7ab8d4">TERRA</text>
+        <text x="225" y="100" font-family="monospace" font-size="6.5" fill="#ff6666">DETRITO</text>
+        <text x="200" y="60" font-family="monospace" font-size="6.5" fill="#00ff88">SAT ATIVO</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- SOLUÇÃO -->
+<div id="solucao" style="background:var(--bg2); position:relative; z-index:1; padding: 6rem 5vw;">
+<div class="inner" style="max-width:1200px; margin:0 auto;">
+  <p class="section-label">// 02 — A Solução</p>
+  <h2>Como o OrbitGuard<br>funciona</h2>
+  <p style="color:var(--muted); max-width:600px; margin-top:1rem; line-height:1.8;">
+    Uma pipeline cloud-native na AWS que ingere dados de APIs públicas da NASA, processa imagens com visão computacional e classifica objetos com modelos de ML — tudo em tempo quase real.
+  </p>
+
+  <div class="pipeline" style="margin-top:3rem;">
+    <div class="pipe-step">
+      <div class="step-num">Etapa 01</div>
+      <div class="step-icon">🛰️</div>
+      <div class="step-title">Ingestão de Dados</div>
+      <div class="step-desc">Consumo da NASA NeoWs API e Space-Track via AWS Lambda, armazenando dados brutos no S3.</div>
+    </div>
+    <div class="pipe-step">
+      <div class="step-num">Etapa 02</div>
+      <div class="step-icon">👁️</div>
+      <div class="step-title">Visão Computacional</div>
+      <div class="step-desc">Amazon Rekognition analisa imagens orbitais identificando padrões e anomalias nos objetos detectados.</div>
+    </div>
+    <div class="pipe-step">
+      <div class="step-num">Etapa 03</div>
+      <div class="step-icon">🤖</div>
+      <div class="step-title">Classificação ML</div>
+      <div class="step-desc">Modelo SageMaker classifica cada objeto: fragmento de foguete, satélite inativo, detrito de colisão ou objeto natural.</div>
+    </div>
+    <div class="pipe-step">
+      <div class="step-num">Etapa 04</div>
+      <div class="step-icon">🚨</div>
+      <div class="step-title">Alerta e Resposta</div>
+      <div class="step-desc">CloudWatch + SNS disparam alertas automáticos para operadores de satélite quando risco de colisão é detectado.</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- TECNOLOGIA -->
+<section id="tecnologia">
+  <p class="section-label">// 03 — Stack Técnica</p>
+  <h2>Infraestrutura AWS</h2>
+  <p style="color:var(--muted); max-width:600px; margin-top:1rem; line-height:1.8;">
+    Arquitetura serverless e segura, seguindo as melhores práticas de Cloud e SecDevOps.
+  </p>
+
+  <div class="tech-grid">
+    <div class="tech-card">
+      <span class="tech-badge">HOSPEDAGEM</span>
+      <h3>S3 + CloudFront</h3>
+      <p>Site estático hospedado no S3 com distribuição global via CloudFront. HTTPS por padrão, alta disponibilidade e CDN de baixa latência.</p>
+    </div>
+    <div class="tech-card">
+      <span class="tech-badge">CI/CD</span>
+      <h3>GitHub Actions</h3>
+      <p>Pipeline automatizado que faz deploy para o S3 a cada push na branch main, com invalidação de cache no CloudFront.</p>
+    </div>
+    <div class="tech-card">
+      <span class="tech-badge">BACKEND</span>
+      <h3>API Gateway + Lambda</h3>
+      <p>Funções serverless em Python que consultam a NASA API, processam dados orbitais e retornam classificações em tempo real.</p>
+    </div>
+    <div class="tech-card">
+      <span class="tech-badge">ML / CV</span>
+      <h3>Rekognition + SageMaker</h3>
+      <p>Visão computacional para análise de imagens orbitais e endpoint SageMaker para classificação dos objetos detectados por ML.</p>
+    </div>
+    <div class="tech-card">
+      <span class="tech-badge">SEGURANÇA</span>
+      <h3>Secrets Manager + KMS + IAM</h3>
+      <p>Chaves de API armazenadas no Secrets Manager, criptografadas com KMS. Acesso controlado por IAM Roles com princípio de menor privilégio.</p>
+    </div>
+    <div class="tech-card">
+      <span class="tech-badge">MONITORAMENTO</span>
+      <h3>CloudWatch + SNS + Budget</h3>
+      <p>Alarmes de erro em Lambda, logs de classificação, notificações por email via SNS e budget de custo com alerta automático.</p>
+    </div>
+  </div>
+</section>
+
+<!-- EQUIPE -->
+<section id="equipe" style="background:var(--bg2); max-width:100%; padding: 6rem 5vw;">
+<div style="max-width:1200px; margin:0 auto;">
+  <p class="section-label">// 04 — A Equipe</p>
+  <h2>Quem construiu</h2>
+  <p style="color:var(--muted); max-width:500px; margin-top:1rem; line-height:1.8;">
+    Projeto desenvolvido para a Global Solution — Cloud Computing &amp; Secure DevOps — FIAP 2025.
+  </p>
+
+  <div class="team-grid" style="margin-top:3rem;">
+    <div class="team-card">
+      <div class="avatar">M1</div>
+      <div class="team-name">Arthur Baldissera</div>
+      <div class="team-role">Cloud Architect</div>
+    </div>
+    <div class="team-card">
+      <div class="avatar">M2</div>
+      <div class="team-name">Ricardo Ramos Vergani</div>
+      <div class="team-role">ML Engineer</div>
+    </div>
+    <div class="team-card">
+      <div class="avatar">M3</div>
+      <div class="team-name">Victor Kenzo Toma</div>
+      <div class="team-role">DevOps Engineer</div>
+    </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <span class="footer-logo">ORBITGUARD</span>
+  <p>Global Solution 2025 · Cloud Computing &amp; Secure DevOps · FIAP</p>
+  <p>Conectado ao ODS 9 e ODS 17 — ONU</p>
+</footer>
+
+</body>
+</html>
